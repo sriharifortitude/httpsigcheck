@@ -5,3 +5,6 @@
 query-param a=%zz a	The library refuses the URL ("expected an encoded absolute URL"); WHATWG urlencoded parsing, which RFC 9421 2.2.8 names, keeps a bad %-escape as literal text, so the value is %25zz.
 method-lowercase	The library refuses a method that is not upper case. Methods are case-sensitive (RFC 9110 9.1), so "get" is a method of its own, and httpsigcheck signs it as sent.
 set-cookie-two	The library covers Set-Cookie with ;bs even when asked for plain set-cookie (its "armor" for Set-Cookie, RFC 9421 7.5.6), so the identifiers differ. httpsigcheck covers what Signature-Input lists, and reports HS032 for a covered field on several lines.
+sf-content-digest	The case's Content-Digest values are deliberately the wrong length. The library checks an existing Content-Digest before it signs and refuses; httpsigcheck builds the base and reports the digest itself (HS028).
+sf-invalid	The Content-Digest member is a Token, not a Byte Sequence. The library refuses to sign; httpsigcheck builds the base (the value is valid Structured Fields) and reports the digest as malformed (HS028).
+key-member	As sf-content-digest: the library rejects the wrong-length digests before building the base.
