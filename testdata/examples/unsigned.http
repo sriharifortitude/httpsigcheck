@@ -1,0 +1,6 @@
+POST /payments?account=42 HTTP/1.1
+Host: api.example
+Content-Type: application/json
+Content-Length: 30
+
+{"amount": 100, "to": "alice"}

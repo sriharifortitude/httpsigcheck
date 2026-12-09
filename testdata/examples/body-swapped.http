@@ -1,0 +1,9 @@
+POST /payments?account=42 HTTP/1.1
+Host: api.example
+Content-Type: application/json
+Content-Length: 30
+Content-Digest: sha-256=:B6kfi1pgQrcFbqQC7a9ArQnJNibT7X5mIWgZhRNX04k=:
+Signature-Input: sig1=("@method" "@authority" "@path");created=1796119200;expires=1796119500;keyid="client-1"
+Signature: sig1=:L2IzUetyQ8kbkS19MTTcu4SzssGakpdbSEyFvfoZQ9nSMnIOmOUHhgAbOhsfUigwDApFFracUqddfA6t0G7bBA==:
+
+{"amount": 900, "to": "mallo"}
