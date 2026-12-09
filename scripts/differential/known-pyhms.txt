@@ -2,3 +2,6 @@
 # build different signature bases, or only one of them fails, and why.
 # One line per case: <case id> TAB <reason>. The compare step fails when a
 # listed case agrees again, so this file cannot go stale silently.
+query-param a=%zz a	The library refuses the URL ("expected an encoded absolute URL"); WHATWG urlencoded parsing, which RFC 9421 2.2.8 names, keeps a bad %-escape as literal text, so the value is %25zz.
+method-lowercase	The library refuses a method that is not upper case. Methods are case-sensitive (RFC 9110 9.1), so "get" is a method of its own, and httpsigcheck signs it as sent.
+set-cookie-two	The library covers Set-Cookie with ;bs even when asked for plain set-cookie (its "armor" for Set-Cookie, RFC 9421 7.5.6), so the identifiers differ. httpsigcheck covers what Signature-Input lists, and reports HS032 for a covered field on several lines.

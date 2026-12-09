@@ -91,6 +91,9 @@ def main():
                 key_id=case["keyid"],
                 created=datetime.datetime.fromtimestamp(case["created"], tz=datetime.timezone.utc),
                 include_alg=False,
+                # Some cases carry a Content-Digest; without this the library
+                # refuses to sign rather than reuse it.
+                use_existing_digest=True,
                 covered_component_ids=case["components"],
             )
             out[case["id"]] = {"base": prepared.signature_base.decode("ascii")}
