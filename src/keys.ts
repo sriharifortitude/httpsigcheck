@@ -164,3 +164,8 @@ export function secretKeyObject(k: Key): KeyObject {
   if (!k.secret) throw new KeyError(`${k.id} is not a shared secret`);
   return createSecretKey(k.secret);
 }
+
+// A key pair made in memory (tests, the sign command with a generated key).
+export function keyFromPrivateKey(id: string, privateKey: KeyObject, source: string): Key {
+  return describe({ id, source, privateKey, publicKey: createPublicKey(privateKey) });
+}
