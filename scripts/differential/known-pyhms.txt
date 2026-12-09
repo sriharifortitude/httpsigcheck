@@ -1,0 +1,4 @@
+# Cases where http-message-signatures (pyhms_base.py) and httpsigcheck
+# build different signature bases, or only one of them fails, and why.
+# One line per case: <case id> TAB <reason>. The compare step fails when a
+# listed case agrees again, so this file cannot go stale silently.
