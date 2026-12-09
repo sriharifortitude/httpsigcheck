@@ -4,11 +4,12 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash, generateKeyPairSync } from "node:crypto";
+import { constants, createHash, generateKeyPairSync, sign as cryptoSign, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { keyFromPrivateKey, keyFromSecret, keysFromText, type Key } from "../src/keys.ts";
 import { parseMessage, type Message, type Request } from "../src/message.ts";
+import { readSignatureFields } from "../src/base.ts";
 import { addSignatureFields, signMessage, type SignOptions } from "../src/sign.ts";
 import { verifyMessage, type Keyring, type Options, type Report } from "../src/verify.ts";
 import { rfcKey, root } from "./helpers.ts";
@@ -448,4 +449,78 @@ test("Web Bot Auth: covering another signature needs its Signature-Input too", (
   const inner = signRaw(bytes, { components: ["@authority"], label: "inner", keyid: THUMB, created: NOW, expires: NOW + 60 });
   const outer = botSign(inner, { components: ["@authority", '"signature-agent";key="sig1"', '"signature";key="inner"'] });
   assert.ok(codes(check(outer)).includes("HS075"));
+});
+
+// ---- Algorithm and key checks whose reason matters ----
+
+test("an RSASSA-PSS-only key is not used for PKCS#1 v1.5, and the reason says so", () => {
+  const { privateKey } = generateKeyPairSync("rsa-pss", { modulusLength: 2048 });
+  const pss = keyFromPrivateKey("pss", privateKey, "generated");
+  assert.equal(pss.kind, "rsa-pss");
+  const signed = signRaw(postRaw(), { components: FULL, key: rfcKey("test-key-rsa", { priv: true }), alg: "rsa-v1_5-sha256", keyid: "pss", includeAlg: true });
+  const r = check(signed, [pss]);
+  assert.equal(status(r), "invalid");
+  assert.match(r.findings.find((f) => f.code === "HS012")?.message ?? "", /restricted to RSASSA-PSS/);
+});
+
+test("an ECDSA algorithm for the other curve is algorithm confusion, not a bad signature", () => {
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-384" });
+  const p384 = keyFromPrivateKey("p384", privateKey, "generated");
+  const signed = signRaw(postRaw(), { components: FULL, key: p384, alg: "ecdsa-p384-sha384", keyid: "p256", includeAlg: true });
+  const r = check(signed, [rfcKey("test-key-ecc-p256", { id: "p256" })]);
+  assert.equal(status(r), "invalid");
+  assert.ok(codes(r).includes("HS012"));
+  assert.ok(!codes(r).includes("HS001"));
+});
+
+test("rsa-pss-sha512 means a 64-byte salt; a signature with another salt length fails", () => {
+  const key = rfcKey("test-key-rsa-pss", { priv: true });
+  const bytes = postRaw();
+  const s = signMessage({ message: parseMessage(bytes) }, { label: "sig1", key, alg: "rsa-pss-sha512", components: FULL, created: NOW - 10 });
+  const pub = [rfcKey("test-key-rsa-pss", { alg: "rsa-pss-sha512" })];
+  assert.equal(status(check(addSignatureFields(bytes, s), pub)), "valid");
+  const salt32 = cryptoSign("sha512", Buffer.from(s.base, "ascii"), { key: key.privateKey as KeyObject, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 });
+  const other = addSignatureFields(bytes, { ...s, signature: `sig1=:${salt32.toString("base64")}:` });
+  const r = check(other, pub);
+  assert.equal(status(r), "invalid");
+  assert.ok(codes(r).includes("HS001"));
+});
+
+test("the path left out while method, authority and query are covered", () => {
+  const r = check(signRaw(postRaw(), { components: ["@method", "@authority", "@query", "content-type", "content-digest"] }));
+  assert.equal(status(r), "valid");
+  assert.ok(codes(r).includes("HS024"));
+});
+
+test("a covered Content-Digest with only a deprecated algorithm", () => {
+  const md5 = createHash("md5").update(BODY).digest("base64");
+  const head = POST(BODY).map((l) => (l.startsWith("Content-Digest:") ? `Content-Digest: md5=:${md5}:` : l));
+  const r = check(signRaw(raw(head, BODY), { components: FULL }));
+  assert.equal(status(r), "valid");
+  assert.match(r.findings.find((f) => f.code === "HS028")?.message ?? "", /uses only md5/);
+  // With sha-256 next to it, md5 is ignored.
+  const both = POST(BODY).map((l) => (l.startsWith("Content-Digest:") ? `${l}, md5=:${md5}:` : l));
+  assert.ok(!codes(check(signRaw(raw(both, BODY), { components: FULL }))).includes("HS028"));
+});
+
+test("Web Bot Auth: the keyid must be the thumbprint of the key that verified", () => {
+  // A well-formed thumbprint, of another key: the draft's own section 5.5.1
+  // example does this.
+  const other = "NFcWBst6DXG-N35nHdzMrioWntdzNZghQSkjHNMMSjw";
+  const r = check(botSign(botRequest(), { keyid: other }), [rfcKey("test-key-ed25519", { id: other })]);
+  assert.equal(status(r), "valid");
+  assert.match(r.findings.find((f) => f.code === "HS072")?.message ?? "", new RegExp(THUMB));
+});
+
+test("Web Bot Auth: no Signature-Agent field", () => {
+  const r = check(botSign(raw(["GET /page HTTP/1.1", "Host: shop.example"]), { components: ["@authority"] }));
+  assert.equal(status(r), "valid");
+  assert.match(r.findings.find((f) => f.code === "HS073")?.message ?? "", /no Signature-Agent field/);
+});
+
+test("a Signature member without a Signature-Input member is named as such by the reader", () => {
+  const signed = Buffer.from(signRaw(postRaw(), { components: FULL })).toString("latin1");
+  const extra = signed.replace("\r\nSignature: ", "\r\nSignature: other=:AAAA:, ");
+  const fields = readSignatureFields(parseMessage(Buffer.from(extra, "latin1")));
+  assert.deepEqual(fields.entries.find((e) => e.label === "other")?.problems, ["it has a Signature member but no Signature-Input member"]);
 });

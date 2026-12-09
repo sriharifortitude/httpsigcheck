@@ -137,6 +137,8 @@ export function signatureBase(input: InnerList, ctx: Context): SignatureBase {
       if (e instanceof ComponentError) throw new BaseError(e.message, label);
       throw e;
     }
+    // componentValue never returns a newline today. A value with one would
+    // add a line of its own choosing to the base, so the check stays.
     if (value.includes("\n")) throw new BaseError(`${label}: the value contains a newline`, label);
     out.push({ id: label, value });
   }
