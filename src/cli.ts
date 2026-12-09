@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // httpsigcheck: verify HTTP Message Signatures (RFC 9421) in a captured
 // message and report what each signature covers.
 
@@ -312,5 +311,3 @@ function seconds(s: string, what: string): number {
   if (!/^\d+$/.test(s)) throw new UsageError(`${what} must be a number of seconds`);
   return Number(s);
 }
-
-if (import.meta.main) process.exitCode = run(process.argv.slice(2));

@@ -13,7 +13,7 @@
     "node": ">=22.18"
   },
   "bin": {
-    "httpsigcheck": "dist/cli.js"
+    "httpsigcheck": "dist/bin.js"
   },
   "exports": {
     ".": {
