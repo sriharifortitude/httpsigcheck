@@ -64,7 +64,9 @@ export function parseMessage(input: Uint8Array): Message {
   if (start === null) throw new MessageError("empty message");
 
   let msg: Message;
-  const resp = /^(HTTP\/\d\.\d) (\d{3})(?: (.*))?$/.exec(start);
+  // RFC 9112 allows no control characters in the request-target or the
+  // reason phrase (tab aside); they would also end up on a terminal.
+  const resp = /^(HTTP\/\d\.\d) (\d{3})(?: ([^\x00-\x08\x0a-\x1f\x7f]*))?$/.exec(start);
   if (resp) {
     msg = {
       kind: "response",
@@ -77,7 +79,7 @@ export function parseMessage(input: Uint8Array): Message {
       notes,
     };
   } else {
-    const req = /^([!#$%&'*+\-.^_`|~0-9A-Za-z]+) (\S+) (HTTP\/\d\.\d)$/.exec(start);
+    const req = /^([!#$%&'*+\-.^_`|~0-9A-Za-z]+) ([^\x00-\x20\x7f]+) (HTTP\/\d\.\d)$/.exec(start);
     if (!req) throw new MessageError(`not an HTTP/1.1 request or status line: ${JSON.stringify(start.slice(0, 80))}`);
     msg = {
       kind: "request",

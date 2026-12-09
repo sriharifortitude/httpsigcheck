@@ -54,7 +54,7 @@ export function checkDigests(msg: Message, request?: Request): DigestResult[] {
         out.push({ field, algorithm: alg, status: "malformed", detail: "the value is not a Byte Sequence" });
         continue;
       }
-      const spec = ACTIVE[alg];
+      const spec = Object.hasOwn(ACTIVE, alg) ? ACTIVE[alg] : undefined;
       if (!spec) {
         out.push({
           field,

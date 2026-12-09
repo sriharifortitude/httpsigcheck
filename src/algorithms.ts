@@ -50,6 +50,12 @@ const SAME_AS: Record<string, string> = {
   Ed25519: "ed25519",
 };
 
+// Algorithm names come from messages and key files: "constructor" must not
+// find Object.prototype.constructor.
+function specOf(alg: string): Spec | undefined {
+  return Object.hasOwn(SPECS, alg) ? SPECS[alg] : undefined;
+}
+
 export function isKnownAlgorithm(alg: string): boolean {
   return Object.hasOwn(SPECS, alg);
 }
@@ -59,12 +65,12 @@ export function isHttpAlgorithm(alg: string): boolean {
 }
 
 export function canonicalAlgorithm(alg: string): string {
-  return SAME_AS[alg] ?? alg;
+  return Object.hasOwn(SAME_AS, alg) ? (SAME_AS[alg] ?? alg) : alg;
 }
 
 // Why key cannot be used with alg, or null when it can.
 export function keyMismatch(alg: string, key: Key): string | null {
-  const spec = SPECS[alg];
+  const spec = specOf(alg);
   if (!spec) return `unknown algorithm ${alg}`;
   switch (spec.family) {
     case "pss":
@@ -112,7 +118,7 @@ export function impliedAlgorithm(key: Key): string | null {
 export type VerifyOutcome = { ok: true } | { ok: false; reason: string };
 
 export function verify(alg: string, key: Key, data: Uint8Array, signature: Uint8Array): VerifyOutcome {
-  const spec = SPECS[alg];
+  const spec = specOf(alg);
   if (!spec) return { ok: false, reason: `unknown algorithm ${alg}` };
   const mismatch = keyMismatch(alg, key);
   if (mismatch) return { ok: false, reason: mismatch };
@@ -161,7 +167,7 @@ function safeVerify(hash: string | null, data: Uint8Array, key: Parameters<typeo
 }
 
 export function sign(alg: string, key: Key, data: Uint8Array): Uint8Array {
-  const spec = SPECS[alg];
+  const spec = specOf(alg);
   if (!spec) throw new Error(`unknown algorithm ${alg}`);
   const mismatch = keyMismatch(alg, key);
   if (mismatch) throw new Error(mismatch);

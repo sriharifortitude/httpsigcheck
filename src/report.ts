@@ -40,5 +40,12 @@ export function formatReport(name: string, r: Report, showBase: boolean): string
     out.push("message");
     for (const f of rest) out.push(line(f.severity, f.code, f.message));
   }
-  return out.join("\n") + "\n";
+  return out.map(visible).join("\n") + "\n";
+}
+
+// Field values can carry escape sequences (ESC is allowed in a field value),
+// and some findings quote them. Control characters are written as \xNN so a
+// hostile capture cannot drive the terminal of whoever reads the report.
+export function visible(s: string): string {
+  return s.replace(/[\x00-\x08\x0a-\x1f\x7f-\x9f]/g, (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}`);
 }
