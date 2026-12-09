@@ -4,3 +4,4 @@
 /testdata/differential/out/
 __pycache__/
 .venv/
+/testdata/specs/
