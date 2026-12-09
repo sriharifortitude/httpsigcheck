@@ -1,0 +1,7 @@
+allow:
+  - fingerprint: 68489b35471c945db2fcdc25e6e517ccad9958f363a3f832020d92a663466e17
+    reason: >-
+      testdata/rfc9421/test-key-ecc-p256.pem:1: The example ECDSA P-256 key published in RFC 9421 Appendix B.1.3. The RFC's signed examples are verified and re-signed with it. Test vector, not a secret.
+  - fingerprint: 2119c02f61346973a022f30d4fceced484b8aa38a7be57735e6f039e22ddb167
+    reason: >-
+      testdata/rfc9421/test-key-rsa.pem:1: The example RSA key published in RFC 9421 Appendix B.1.1. Test vector, not a secret.
