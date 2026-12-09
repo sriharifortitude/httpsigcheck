@@ -125,12 +125,24 @@ test("2.2.3 authority normalisation", () => {
   assert.equal(normaliseAuthority("example.com:80", "http"), "example.com");
   assert.equal(normaliseAuthority("example.com:80", "https"), "example.com:80");
   assert.equal(normaliseAuthority("example.com:", "https"), "example.com");
+  assert.equal(normaliseAuthority("example.com:0443", "https"), "example.com");
+  assert.equal(normaliseAuthority("example.com:08443", "https"), "example.com:08443");
   assert.equal(normaliseAuthority("[2001:DB8::1]:8443", "https"), "[2001:db8::1]:8443");
   assert.throws(() => normaliseAuthority("user@example.com", "https"), /userinfo/);
   const twoHosts = req(["GET / HTTP/1.1", "Host: a.example", "Host: b.example"]);
   assert.throws(() => targetOf(twoHosts, "https"), /more than one Host/);
   const noHost = req(["GET / HTTP/1.1"]);
   assert.throws(() => value('"@authority"', { message: noHost }), /no Host field/);
+});
+
+test("2.2.2 @target-uri keeps the authority as sent; only @authority is normalised", () => {
+  // Section 2.2.3 requires normalisation for @authority; section 2.2.2 takes
+  // the target URI of RFC 9110 section 7.1, whose authority is the Host value.
+  const m = req(["GET /a?b=c HTTP/1.1", "Host: API.Example.com:443"]);
+  assert.equal(value('"@authority"', { message: m }), "api.example.com");
+  assert.equal(value('"@target-uri"', { message: m }), "https://API.Example.com:443/a?b=c");
+  const abs = req(["GET https://API.Example.com:443/a HTTP/1.1", "Host: API.Example.com:443"]);
+  assert.equal(value('"@target-uri"', { message: abs }), "https://API.Example.com:443/a");
 });
 
 test("2.2.6 an empty path is /", () => {

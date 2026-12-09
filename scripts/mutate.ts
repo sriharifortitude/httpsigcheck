@@ -83,7 +83,8 @@ const MUTANTS: [file: string, from: string, to: string][] = [
   [V, "if (url !== undefined && !inDir(url) && owners.length > 0) {", "if (false) {"],
   [V, 'if (!covered.has(`signature-input;key="${other}"`)) {', "if (false) {"],
   // Component values.
-  [C, 'if (port === undefined || port === "" || port === dflt) return hostPart;', 'if (port === undefined || port === "") return hostPart;'],
+  [C, '(dflt !== undefined && Number(port) === Number(dflt))) return hostPart;', "false) return hostPart;"],
+  [C, "Number(port) === Number(dflt)", "port === dflt"],
   [C, 'const hostPart = (m[1] ?? "").toLowerCase();', 'const hostPart = m[1] ?? "";'],
   [C, 'if (authority.includes("@")) throw', "if (false) throw"],
   [C, 'if (ctx.message.kind === "request") throw', "if (false) throw"],

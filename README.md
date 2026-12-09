@@ -272,7 +272,7 @@ open in ways that matter for some APIs. **info**: worth knowing.
 - **Mutation testing.** [scripts/mutate.ts](scripts/mutate.ts) removes or
   bends one check at a time, across the verifier, the component and base
   code, digests, framing, keys and Structured Fields. It then runs the
-  tests, which must fail. All 71 mutants are killed.
+  tests, which must fail. All 72 mutants are killed.
 - Node 22.18, 24 and 26, on Linux and Windows.
 
 ## What the documents get wrong

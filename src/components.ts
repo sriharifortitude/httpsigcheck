@@ -180,7 +180,8 @@ function fieldValue(label: string, name: string, params: Params, msg: Message, c
 export interface Target {
   form: "origin" | "absolute" | "authority" | "asterisk";
   scheme: string;
-  authority: string; // normalised
+  authority: string; // normalised, for @authority (RFC 9421 section 2.2.3)
+  rawAuthority: string; // as sent, for @target-uri (section 2.2.2 has no normalisation)
   path: string | null; // null for authority and asterisk forms
   query: string | null; // without "?", null when there is no "?"
 }
@@ -204,6 +205,7 @@ export function targetOf(req: Request, schemeHint: string | undefined): Target {
       form: "absolute",
       scheme,
       authority: normaliseAuthority(abs[2] ?? "", scheme),
+      rawAuthority: abs[2] ?? "",
       path: abs[3] === "" ? "/" : (abs[3] ?? "/"),
       query: abs[4] ?? null,
     };
@@ -215,12 +217,13 @@ export function targetOf(req: Request, schemeHint: string | undefined): Target {
       form: "origin",
       scheme,
       authority: normaliseAuthority(host(), scheme),
+      rawAuthority: host(),
       path: q < 0 ? t : t.slice(0, q),
       query: q < 0 ? null : t.slice(q + 1),
     };
   }
-  if (t === "*") return { form: "asterisk", scheme, authority: normaliseAuthority(host(), scheme), path: null, query: null };
-  if (req.method === "CONNECT") return { form: "authority", scheme, authority: normaliseAuthority(t, scheme), path: null, query: null };
+  if (t === "*") return { form: "asterisk", scheme, authority: normaliseAuthority(host(), scheme), rawAuthority: host(), path: null, query: null };
+  if (req.method === "CONNECT") return { form: "authority", scheme, authority: normaliseAuthority(t, scheme), rawAuthority: t, path: null, query: null };
   throw new ComponentError("@target-uri", `request-target ${JSON.stringify(t)} is not in a form RFC 9112 allows`);
 }
 
@@ -234,7 +237,8 @@ export function normaliseAuthority(authority: string, scheme: string): string {
   const hostPart = (m[1] ?? "").toLowerCase();
   const port = m[2];
   const dflt = scheme === "https" ? "443" : scheme === "http" ? "80" : undefined;
-  if (port === undefined || port === "" || port === dflt) return hostPart;
+  // "Equal to the default port" is numeric: 0443 is 443.
+  if (port === undefined || port === "" || (dflt !== undefined && Number(port) === Number(dflt))) return hostPart;
   return `${hostPart}:${port}`;
 }
 
@@ -268,9 +272,9 @@ function derived(label: string, name: string, params: Params, msg: Message, ctx:
       case "@authority":
         return t.authority;
       case "@target-uri":
-        if (t.form === "asterisk") return `${t.scheme}://${t.authority}`;
-        if (t.form === "authority") return t.authority;
-        return `${t.scheme}://${t.authority}${t.path ?? ""}${t.query === null ? "" : "?" + t.query}`;
+        if (t.form === "asterisk") return `${t.scheme}://${t.rawAuthority}`;
+        if (t.form === "authority") return t.rawAuthority;
+        return `${t.scheme}://${t.rawAuthority}${t.path ?? ""}${t.query === null ? "" : "?" + t.query}`;
       case "@path":
         if (t.path === null) throw new ComponentError(label, `a request in ${t.form} form has no path`);
         return t.path === "" ? "/" : t.path;
