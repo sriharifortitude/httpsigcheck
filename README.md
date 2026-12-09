@@ -256,10 +256,16 @@ open in ways that matter for some APIs. **info**: worth knowing.
 - **Differential.** CI builds the signature base of the same 383 cases
   (83 hand-picked edge cases, 300 drawn from a fixed seed) with
   [http-message-signatures](https://pypi.org/project/http-message-signatures/)
-  3.1.0 for Python, and compares. Differences that are understood are listed,
-  with the reason, in
-  [known-pyhms.txt](scripts/differential/known-pyhms.txt). A difference not
-  on the list fails the job, and so does a listed one that has gone away.
+  3.1.0 for Python, and compares. 355 bases are identical and 22 cases are
+  rejected by both. The other 6 are listed, with the reason, in
+  [known-pyhms.txt](scripts/differential/known-pyhms.txt). They come down to
+  four choices: the library refuses a URL with a bad %-escape and a
+  lower-case method, it adds `;bs` to Set-Cookie on its own, and it checks a
+  Content-Digest before signing. A
+  difference not on the list fails the job, and so does a listed one that has
+  gone away. The first run found a real bug here: httpsigcheck normalised the
+  authority in `@target-uri`, which section 2.2.2 does not ask for, so a
+  signer using the Host as sent would not have verified.
 - **Fuzzing**, seeded so that every run tests the same inputs:
   - The fuzzer mutates signed requests: bytes, framing and lines. The
     reader may fail only with its own error, and `verifyMessage` must not
