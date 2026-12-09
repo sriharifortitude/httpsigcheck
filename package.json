@@ -1,6 +1,6 @@
 {
   "name": "httpsigcheck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Verifies HTTP Message Signatures (RFC 9421) and reports what each signature actually covers.",
   "license": "MIT",
   "author": "Sri Hari Manikandan",
@@ -28,6 +28,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-reporter=dot \"test/*.test.ts\""
   },
