@@ -1,0 +1,38 @@
+{
+  "name": "httpsigcheck",
+  "version": "0.1.0",
+  "description": "Verifies HTTP Message Signatures (RFC 9421) and reports what each signature actually covers.",
+  "license": "MIT",
+  "author": "Sri Hari Manikandan",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sriharifortitude/httpsigcheck.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "httpsigcheck": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=dot \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2"
+  }
+}
