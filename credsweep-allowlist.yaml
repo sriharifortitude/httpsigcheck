@@ -5,3 +5,9 @@ allow:
   - fingerprint: 2119c02f61346973a022f30d4fceced484b8aa38a7be57735e6f039e22ddb167
     reason: >-
       testdata/rfc9421/test-key-rsa.pem:1: The example RSA key published in RFC 9421 Appendix B.1.1. Test vector, not a secret.
+  - fingerprint: 0ebebea273d9ea2b9dccf2acb11fe0989200e66901245185c4b4f2fab987d6e7
+    reason: >-
+      testdata/rfc9421/test-key-ed25519.pem:1: The example Ed25519 key published in RFC 9421 Appendix B.1.4. The README examples are signed with it, and re-signing with it reproduces the RFC's Ed25519 signatures. Test vector, not a secret.
+  - fingerprint: e3d5e223cb3d9a8c17712bce1dc70c2fd17c232f8870daf32adc3c174ad8da41
+    reason: >-
+      testdata/rfc9421/test-key-rsa-pss.pem:1: The example RSA-PSS key published in RFC 9421 Appendix B.1.2. Test vector, not a secret.
